@@ -1,7 +1,6 @@
 package com.wwrp2.feature.replay;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -66,10 +65,6 @@ public final class ReplayEvents {
                 .then(Commands.literal("start").executes(ReplayEvents::startZone))
                 .then(Commands.literal("stop").executes(ReplayEvents::stopZone))
                 .then(Commands.literal("estado").executes(ReplayEvents::status))
-                .then(Commands.literal("rondas")
-                        .executes(ReplayEvents::showRoundRecording)
-                        .then(Commands.argument("grabar", BoolArgumentType.bool())
-                                .executes(ReplayEvents::setRoundRecording)))
                 .then(Commands.literal("ver")
                         .then(Commands.argument("archivo", StringArgumentType.word())
                                 .suggests(REPLAY_FILES)
@@ -95,25 +90,6 @@ public final class ReplayEvents {
                                 .executes(c -> stopPlayer(c, c.getSource().getPlayerOrException()))
                                 .then(Commands.argument("jugador", EntityArgument.player())
                                         .executes(c -> stopPlayer(c, EntityArgument.getPlayer(c, "jugador")))))));
-    }
-
-    // --- Grabar rondas -----------------------------------------------------------------------------
-
-    private static int showRoundRecording(CommandContext<CommandSourceStack> c) {
-        boolean record = ReplayRounds.recordsRounds();
-        c.getSource().sendSuccess(() -> Component.literal(record
-                ? "Las rondas se graban solas. Para probar sin grabar: /replay rondas false"
-                : "Las rondas NO se graban. Para volver a grabarlas: /replay rondas true"), false);
-        return record ? 1 : 0;
-    }
-
-    private static int setRoundRecording(CommandContext<CommandSourceStack> c) {
-        boolean record = BoolArgumentType.getBool(c, "grabar");
-        ReplayRounds.setRecordsRounds(record);
-        c.getSource().sendSuccess(() -> Component.literal(record
-                ? "Las rondas se vuelven a grabar solas."
-                : "Las próximas rondas NO se grabarán, hasta /replay rondas true o reiniciar el servidor."), true);
-        return 1;
     }
 
     // --- Zona --------------------------------------------------------------------------------------

@@ -2,13 +2,13 @@ package com.wwrp2.feature.replay;
 
 import com.mojang.logging.LogUtils;
 import com.wwrp2.Wwrp2;
+import com.wwrp2.feature.rondas.RoundManager;
 import com.wwrp2.feature.rondas.RoundPhase;
 import com.wwrp2.feature.rondas.RoundPhaseChangeEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
@@ -22,8 +22,8 @@ import org.slf4j.Logger;
  * se para (se guarda) y empieza la de la ronda. Si durante la ronda un admin hace
  * {@code /replay stop}, se respeta y al terminar la ronda no se hace nada.</p>
  *
- * <p>{@code /replay rondas false} hace que las rondas no se graben (para pruebas) hasta
- * {@code /replay rondas true}; al arrancar el servidor siempre vuelve a {@code true}.</p>
+ * <p>{@code /ronda iniciar ... grabar false} empieza la ronda sin grabarla (para pruebas): se
+ * lee con {@link RoundManager#isRecorded()}.</p>
  */
 @Mod.EventBusSubscriber(modid = Wwrp2.MOD_ID)
 public final class ReplayRounds {
@@ -32,25 +32,7 @@ public final class ReplayRounds {
     /** La grabación que arrancó la ronda en curso, para no parar al terminar una que sea manual. */
     private static ZoneRecorder roundRecording;
 
-    /** Si las rondas se graban; con {@code /replay rondas false} se pueden probar sin grabar. */
-    private static boolean recordRounds = true;
-
     private ReplayRounds() {
-    }
-
-    /** Si las rondas se graban solas; se cambia con {@code /replay rondas true|false}. */
-    public static boolean recordsRounds() {
-        return recordRounds;
-    }
-
-    public static void setRecordsRounds(boolean record) {
-        recordRounds = record;
-    }
-
-    @SubscribeEvent
-    public static void onServerStarting(ServerStartingEvent event) {
-        // Cada servidor empieza grabando, para que nadie se olvide de volver a activarlo.
-        recordRounds = true;
     }
 
     @SubscribeEvent
@@ -76,9 +58,9 @@ public final class ReplayRounds {
         // Los replays solo se ven fuera de ronda: quien esté viendo uno vuelve al mundo.
         ReplayViewer.stopAll(Component.literal("Empieza la ronda " + round + ": has vuelto del replay.")
                 .withStyle(ChatFormatting.YELLOW));
-        if (!recordRounds) {
+        if (!RoundManager.isRecorded()) {
             roundRecording = null;
-            tellAdmins(server, "Replay: la ronda " + round + " NO se graba (/replay rondas false).", ChatFormatting.YELLOW);
+            tellAdmins(server, "Replay: la ronda " + round + " NO se graba (grabar false).", ChatFormatting.YELLOW);
             return;
         }
         ReplayRecorder manual = ZoneRecorder.stop();

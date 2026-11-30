@@ -50,8 +50,8 @@ public final class CommandHelp {
             // rondas
             new Entry("ronda estado", "/ronda estado",
                     "En qué fase está la ronda, cuánto lleva y cuánto le queda."),
-            new Entry("ronda iniciar", "/ronda iniciar [preparación] [combate] [finalización]",
-                    "Empieza una ronda. Con duraciones (90, 1m30s, 10m; - para a mano), cada fase pasa sola."),
+            new Entry("ronda iniciar", "/ronda iniciar [preparación] [combate] [finalización] [grabar true|false]",
+                    "Empieza una ronda. Con duraciones (90, 1m30s, 10m; - para a mano), cada fase pasa sola. grabar false: no se graba el replay."),
             new Entry("ronda siguiente", "/ronda siguiente", "Pasa a la fase siguiente de la ronda."),
             new Entry("ronda parar", "/ronda parar", "Corta la ronda en curso y vuelve a espera."),
 
@@ -61,8 +61,6 @@ public final class CommandHelp {
             new Entry("replay start", "/replay start | stop", "Graba la zona / para y guarda el replay."),
             new Entry("replay estado", "/replay estado",
                     "Qué se está grabando: tiempo, terreno, entidades y tamaño."),
-            new Entry("replay rondas", "/replay rondas [true | false]",
-                    "Si las rondas se graban solas. false para probar sin grabar (vuelve a true al reiniciar)."),
             new Entry("replay ver", "/replay ver <archivo>",
                     "Ver un replay (fuera de ronda). Dentro: tecla J o /replay menu, pausa, velocidad, ir, seguir, salir..."),
             new Entry("replay marca", "/replay marca nueva | lista | editar | borrar",

@@ -1,6 +1,8 @@
 package com.wwrp2.feature.rondas;
 
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.wwrp2.Wwrp2;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +29,7 @@ public final class RoundCommands {
     private static final String PREPARATION_ARG = "preparacion";
     private static final String COMBAT_ARG = "combate";
     private static final String ENDING_ARG = "finalizacion";
+    private static final String RECORD_ARG = "grabar";
     /** "1h", "10m", "1m30s"... o solo un número de segundos (grupo 4). */
     private static final Pattern DURATION = Pattern.compile("(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?|(\\d+)");
 
@@ -39,12 +42,25 @@ public final class RoundCommands {
                 .executes(RoundCommands::status)
                 .then(Commands.literal("estado").executes(RoundCommands::status))
                 .then(Commands.literal("iniciar").requires(RoundCommands::isOp).executes(RoundCommands::start)
+                        .then(record())
                         .then(Commands.argument(PREPARATION_ARG, StringArgumentType.word()).executes(RoundCommands::start)
+                                .then(record())
                                 .then(Commands.argument(COMBAT_ARG, StringArgumentType.word()).executes(RoundCommands::start)
+                                        .then(record())
                                         .then(Commands.argument(ENDING_ARG, StringArgumentType.word())
-                                                .executes(RoundCommands::start)))))
+                                                .executes(RoundCommands::start)
+                                                .then(record())))))
                 .then(Commands.literal("siguiente").requires(RoundCommands::isOp).executes(RoundCommands::advance))
                 .then(Commands.literal("parar").requires(RoundCommands::isOp).executes(RoundCommands::stop)));
+    }
+
+    /**
+     * {@code grabar true|false}, que puede ir al final de {@code /ronda iniciar} con o sin
+     * duraciones. Es una palabra seguida del valor para que {@code false} no se lea como duración.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> record() {
+        return Commands.literal("grabar")
+                .then(Commands.argument(RECORD_ARG, BoolArgumentType.bool()).executes(RoundCommands::start));
     }
 
     /**
@@ -92,6 +108,11 @@ public final class RoundCommands {
                 break;
             }
             long seconds = parseSeconds(text);
+            if (seconds < 0 && (text.equals("true") || text.equals("false"))) {
+                source.sendFailure(Component.literal("Para decir si se graba, escribe grabar delante: /ronda iniciar ... grabar "
+                        + text));
+                return 0;
+            }
             if (seconds < 0) {
                 source.sendFailure(Component.literal("Duración no válida: \"" + text
                         + "\". Usa segundos (90), minutos y segundos (1m30s) o - para pasar esa fase a mano."));
@@ -99,7 +120,13 @@ public final class RoundCommands {
             }
             durations.put(phases[i], seconds * 20);
         }
-        if (!RoundManager.start(source.getServer(), durations)) {
+        boolean record;
+        try {
+            record = BoolArgumentType.getBool(context, RECORD_ARG);
+        } catch (IllegalArgumentException missing) {
+            record = true;
+        }
+        if (!RoundManager.start(source.getServer(), durations, record)) {
             source.sendFailure(Component.literal("Ya hay una ronda en curso (" + RoundManager.phase().displayName()
                     + "). Usa /ronda siguiente o /ronda parar."));
             return 0;

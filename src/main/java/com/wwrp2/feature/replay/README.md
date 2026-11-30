@@ -72,7 +72,7 @@ Ver [`PLAN.md`](PLAN.md): fase 0 grabador base, 1 grabador de zona, 2 rondas, 3 
 | `/replay marca lista` | Marcadores de la grabación en curso, con número y minuto |
 | `/replay marca editar <n> <nombre>` / `borrar <n>` | Cambia el nombre o borra el marcador `n` (también los automáticos) |
 | *(automático)* | Con la feature `rondas`: graba cada ronda en `replays/ronda-<N>_<fecha>.mcpr` |
-| `/replay rondas [true\|false]` | Si las rondas se graban solas; sin valor, dice cómo está. `false` para probar sin grabar (no toca una grabación manual en marcha). Al reiniciar el servidor vuelve a `true` |
+| `/ronda iniciar [duraciones] grabar false` | Empieza la ronda sin grabarla (pruebas). Por defecto se graba. No toca una grabación manual que esté en marcha |
 | `/replay jugador start\|stop [jugador]` | Graba lo que ve un jugador concreto (`replays/jugadores/`) |
 
 ## Estado
