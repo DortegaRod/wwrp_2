@@ -64,7 +64,7 @@ public final class RoundManager {
 
     /**
      * Si la ronda en curso (o la que está empezando) se graba: es lo que se puso en
-     * {@code /ronda iniciar ... grabar true|false}, y por defecto sí. Lo lee la feature replay.
+     * el último {@code true|false} de {@code /ronda iniciar}, y por defecto sí. Lo lee la feature replay.
      */
     public static boolean isRecorded() {
         return recorded;

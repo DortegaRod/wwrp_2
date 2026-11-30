@@ -22,7 +22,7 @@ import org.slf4j.Logger;
  * se para (se guarda) y empieza la de la ronda. Si durante la ronda un admin hace
  * {@code /replay stop}, se respeta y al terminar la ronda no se hace nada.</p>
  *
- * <p>{@code /ronda iniciar ... grabar false} empieza la ronda sin grabarla (para pruebas): se
+ * <p>{@code /ronda iniciar <prep> <combate> <final> false} empieza la ronda sin grabarla (para pruebas): se
  * lee con {@link RoundManager#isRecorded()}.</p>
  */
 @Mod.EventBusSubscriber(modid = Wwrp2.MOD_ID)
@@ -60,7 +60,7 @@ public final class ReplayRounds {
                 .withStyle(ChatFormatting.YELLOW));
         if (!RoundManager.isRecorded()) {
             roundRecording = null;
-            tellAdmins(server, "Replay: la ronda " + round + " NO se graba (grabar false).", ChatFormatting.YELLOW);
+            tellAdmins(server, "Replay: la ronda " + round + " NO se graba (/ronda iniciar ... false).", ChatFormatting.YELLOW);
             return;
         }
         ReplayRecorder manual = ZoneRecorder.stop();

@@ -2,7 +2,6 @@ package com.wwrp2.feature.rondas;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.wwrp2.Wwrp2;
 import net.minecraft.commands.CommandSourceStack;
@@ -42,25 +41,15 @@ public final class RoundCommands {
                 .executes(RoundCommands::status)
                 .then(Commands.literal("estado").executes(RoundCommands::status))
                 .then(Commands.literal("iniciar").requires(RoundCommands::isOp).executes(RoundCommands::start)
-                        .then(record())
                         .then(Commands.argument(PREPARATION_ARG, StringArgumentType.word()).executes(RoundCommands::start)
-                                .then(record())
                                 .then(Commands.argument(COMBAT_ARG, StringArgumentType.word()).executes(RoundCommands::start)
-                                        .then(record())
                                         .then(Commands.argument(ENDING_ARG, StringArgumentType.word())
                                                 .executes(RoundCommands::start)
-                                                .then(record())))))
+                                                // Como el último true|false de /effect give: sale en la pista.
+                                                .then(Commands.argument(RECORD_ARG, BoolArgumentType.bool())
+                                                        .executes(RoundCommands::start))))))
                 .then(Commands.literal("siguiente").requires(RoundCommands::isOp).executes(RoundCommands::advance))
                 .then(Commands.literal("parar").requires(RoundCommands::isOp).executes(RoundCommands::stop)));
-    }
-
-    /**
-     * {@code grabar true|false}, que puede ir al final de {@code /ronda iniciar} con o sin
-     * duraciones. Es una palabra seguida del valor para que {@code false} no se lea como duración.
-     */
-    private static LiteralArgumentBuilder<CommandSourceStack> record() {
-        return Commands.literal("grabar")
-                .then(Commands.argument(RECORD_ARG, BoolArgumentType.bool()).executes(RoundCommands::start));
     }
 
     /**
@@ -109,8 +98,8 @@ public final class RoundCommands {
             }
             long seconds = parseSeconds(text);
             if (seconds < 0 && (text.equals("true") || text.equals("false"))) {
-                source.sendFailure(Component.literal("Para decir si se graba, escribe grabar delante: /ronda iniciar ... grabar "
-                        + text));
+                source.sendFailure(Component.literal("Si se graba va después de las tres duraciones: /ronda iniciar "
+                        + "<preparación> <combate> <finalización> " + text + " (usa - en las fases a mano)."));
                 return 0;
             }
             if (seconds < 0) {
