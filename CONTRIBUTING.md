@@ -69,12 +69,14 @@ src/main/java/com/wwrp2/
    - `git blame <archivo>`: quién escribió cada línea.
    - `git shortlog -sn`: cuántos commits tiene cada uno.
    - Si alguien aparece con varios nombres o correos (o con el de la IA), se añade una línea en `.mailmap` para unificarlos.
+8. **Comandos en la ayuda.** Todos los comandos del mod salen en `/wwrp`. Si tu feature añade, cambia o quita un comando, añade, cambia o quita su línea en `ENTRIES` de `com.wwrp2.feature.ayuda.CommandHelp` (camino del comando, cómo se escribe y una línea de qué hace). Es la otra excepción a no tocar paquetes ajenos. Las líneas de comandos que el jugador no puede usar (los de OP, por ejemplo) no le salen.
 
 ## Antes de mergear en `develop`
 
 - [ ] `./gradlew build` termina bien.
 - [ ] Probado en el juego con `./gradlew runClient` (y `./gradlew runServer` si toca lógica de servidor).
-- [ ] Solo cambia su paquete, sus recursos y, si hace falta, su línea en `Wwrp2.java`.
+- [ ] Solo cambia su paquete, sus recursos y, si hace falta, su línea en `Wwrp2.java` y las de sus comandos en `CommandHelp`.
+- [ ] Si añade o cambia comandos, salen bien en `/wwrp`.
 - [ ] La feature tiene su `package-info.java` con `@author`.
 - [ ] Todos los commits de la rama salen con tu nombre (desde la rama: `git log develop.. --format="%an %s"`).
 
@@ -94,6 +96,7 @@ Mientras desarrollas:
 - Usa solo APIs de Forge 47 y Minecraft 1.20.1. Nada de NeoForge ni de otras versiones; si dudas de una firma, compila para comprobarla.
 - Toca solo el paquete y los recursos de esta feature. Si necesitas cambiar algo compartido (`Wwrp2.java`, `build.gradle`, `gradle.properties`, `mods.toml`, `util` o código de otra feature), dime qué y por qué, y espera a que te diga que sí.
 - No añadas dependencias sin preguntarme.
+- Si añades, cambias o quitas un comando, actualiza su línea en `ENTRIES` de `com.wwrp2.feature.ayuda.CommandHelp` para que salga bien en `/wwrp` (es la única excepción a no tocar otros paquetes, no hace falta pedirme permiso). Al terminar, dime que lo pruebe con `/wwrp`.
 - Comentarios y mensajes de commit en español. Los commits van en la rama de la feature, nunca directamente en develop ni en master, y siempre con mi nombre de git: no cambies el autor ni pongas el tuyo.
 - Comprueba con `./gradlew build` que compila.
 
