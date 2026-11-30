@@ -1,20 +1,14 @@
 package com.wwrp2.feature.replay;
 
 import com.mojang.logging.LogUtils;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
 import com.wwrp2.Wwrp2;
-import com.wwrp2.feature.rondas.RoundCommands;
 import com.wwrp2.feature.rondas.RoundPhase;
 import com.wwrp2.feature.rondas.RoundPhaseChangeEvent;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
@@ -28,7 +22,8 @@ import org.slf4j.Logger;
  * se para (se guarda) y empieza la de la ronda. Si durante la ronda un admin hace
  * {@code /replay stop}, se respeta y al terminar la ronda no se hace nada.</p>
  *
- * <p>{@code /ronda iniciar [duraciones] --no-replay} empieza la ronda sin grabarla (para pruebas).</p>
+ * <p>{@code /replay rondas false} hace que las rondas no se graben (para pruebas) hasta
+ * {@code /replay rondas true}; al arrancar el servidor siempre vuelve a {@code true}.</p>
  */
 @Mod.EventBusSubscriber(modid = Wwrp2.MOD_ID)
 public final class ReplayRounds {
@@ -37,39 +32,25 @@ public final class ReplayRounds {
     /** La grabación que arrancó la ronda en curso, para no parar al terminar una que sea manual. */
     private static ZoneRecorder roundRecording;
 
-    /** La siguiente ronda que empiece no se graba (puesto por {@code /ronda iniciar --no-replay}). */
-    private static boolean skipNextRound;
+    /** Si las rondas se graban; con {@code /replay rondas false} se pueden probar sin grabar. */
+    private static boolean recordRounds = true;
 
     private ReplayRounds() {
     }
 
-    /**
-     * Cuelga {@code --no-replay} al final de {@code /ronda iniciar [preparación] [combate]
-     * [finalización]}. Brigadier junta estos nodos con los de {@link RoundCommands} porque se llaman
-     * igual, así la feature de rondas no tiene que saber nada del replay; las duraciones las sigue
-     * leyendo {@link RoundCommands#start}. El permiso se repite en {@code iniciar} porque Brigadier
-     * se queda con el del primer registro.
-     */
+    /** Si las rondas se graban solas; se cambia con {@code /replay rondas true|false}. */
+    public static boolean recordsRounds() {
+        return recordRounds;
+    }
+
+    public static void setRecordsRounds(boolean record) {
+        recordRounds = record;
+    }
+
     @SubscribeEvent
-    public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("ronda")
-                .then(Commands.literal("iniciar").requires(source -> source.hasPermission(2))
-                        .then(noReplay())
-                        .then(Commands.argument("preparacion", StringArgumentType.word()).then(noReplay())
-                                .then(Commands.argument("combate", StringArgumentType.word()).then(noReplay())
-                                        .then(Commands.argument("finalizacion", StringArgumentType.word())
-                                                .then(noReplay()))))));
-    }
-
-    private static LiteralArgumentBuilder<CommandSourceStack> noReplay() {
-        return Commands.literal("--no-replay").executes(ReplayRounds::startWithoutReplay);
-    }
-
-    private static int startWithoutReplay(CommandContext<CommandSourceStack> context) {
-        skipNextRound = true;
-        int result = RoundCommands.start(context);
-        skipNextRound = false; // Si la ronda no llegó a empezar, que no se quede para la siguiente.
-        return result;
+    public static void onServerStarting(ServerStartingEvent event) {
+        // Cada servidor empieza grabando, para que nadie se olvide de volver a activarlo.
+        recordRounds = true;
     }
 
     @SubscribeEvent
@@ -95,9 +76,9 @@ public final class ReplayRounds {
         // Los replays solo se ven fuera de ronda: quien esté viendo uno vuelve al mundo.
         ReplayViewer.stopAll(Component.literal("Empieza la ronda " + round + ": has vuelto del replay.")
                 .withStyle(ChatFormatting.YELLOW));
-        if (skipNextRound) {
+        if (!recordRounds) {
             roundRecording = null;
-            tellAdmins(server, "Replay: la ronda " + round + " NO se graba (--no-replay).", ChatFormatting.YELLOW);
+            tellAdmins(server, "Replay: la ronda " + round + " NO se graba (/replay rondas false).", ChatFormatting.YELLOW);
             return;
         }
         ReplayRecorder manual = ZoneRecorder.stop();

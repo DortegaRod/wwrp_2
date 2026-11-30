@@ -79,11 +79,7 @@ public final class RoundCommands {
         return source.hasPermission(OP_PERMISSION_LEVEL);
     }
 
-    /**
-     * Empieza la ronda con las duraciones que traiga el comando. Es público para que otras features
-     * puedan colgar opciones de {@code /ronda iniciar} (p. ej. {@code --no-replay}).
-     */
-    public static int start(CommandContext<CommandSourceStack> context) {
+    private static int start(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         Map<RoundPhase, Long> durations = new EnumMap<>(RoundPhase.class);
         String[] args = {PREPARATION_ARG, COMBAT_ARG, ENDING_ARG};
