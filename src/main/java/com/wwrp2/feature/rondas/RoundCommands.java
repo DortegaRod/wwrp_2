@@ -1,5 +1,6 @@
 package com.wwrp2.feature.rondas;
 
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.wwrp2.Wwrp2;
@@ -27,6 +28,7 @@ public final class RoundCommands {
     private static final String PREPARATION_ARG = "preparacion";
     private static final String COMBAT_ARG = "combate";
     private static final String ENDING_ARG = "finalizacion";
+    private static final String RECORD_ARG = "grabar";
     /** "1h", "10m", "1m30s"... o solo un número de segundos (grupo 4). */
     private static final Pattern DURATION = Pattern.compile("(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?|(\\d+)");
 
@@ -42,7 +44,10 @@ public final class RoundCommands {
                         .then(Commands.argument(PREPARATION_ARG, StringArgumentType.word()).executes(RoundCommands::start)
                                 .then(Commands.argument(COMBAT_ARG, StringArgumentType.word()).executes(RoundCommands::start)
                                         .then(Commands.argument(ENDING_ARG, StringArgumentType.word())
-                                                .executes(RoundCommands::start)))))
+                                                .executes(RoundCommands::start)
+                                                // Como el último true|false de /effect give: sale en la pista.
+                                                .then(Commands.argument(RECORD_ARG, BoolArgumentType.bool())
+                                                        .executes(RoundCommands::start))))))
                 .then(Commands.literal("siguiente").requires(RoundCommands::isOp).executes(RoundCommands::advance))
                 .then(Commands.literal("parar").requires(RoundCommands::isOp).executes(RoundCommands::stop)));
     }
@@ -79,11 +84,7 @@ public final class RoundCommands {
         return source.hasPermission(OP_PERMISSION_LEVEL);
     }
 
-    /**
-     * Empieza la ronda con las duraciones que traiga el comando. Es público para que otras features
-     * puedan colgar opciones de {@code /ronda iniciar} (p. ej. {@code --no-replay}).
-     */
-    public static int start(CommandContext<CommandSourceStack> context) {
+    private static int start(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         Map<RoundPhase, Long> durations = new EnumMap<>(RoundPhase.class);
         String[] args = {PREPARATION_ARG, COMBAT_ARG, ENDING_ARG};
@@ -96,6 +97,11 @@ public final class RoundCommands {
                 break;
             }
             long seconds = parseSeconds(text);
+            if (seconds < 0 && (text.equals("true") || text.equals("false"))) {
+                source.sendFailure(Component.literal("Si se graba va después de las tres duraciones: /ronda iniciar "
+                        + "<preparación> <combate> <finalización> " + text + " (usa - en las fases a mano)."));
+                return 0;
+            }
             if (seconds < 0) {
                 source.sendFailure(Component.literal("Duración no válida: \"" + text
                         + "\". Usa segundos (90), minutos y segundos (1m30s) o - para pasar esa fase a mano."));
@@ -103,7 +109,13 @@ public final class RoundCommands {
             }
             durations.put(phases[i], seconds * 20);
         }
-        if (!RoundManager.start(source.getServer(), durations)) {
+        boolean record;
+        try {
+            record = BoolArgumentType.getBool(context, RECORD_ARG);
+        } catch (IllegalArgumentException missing) {
+            record = true;
+        }
+        if (!RoundManager.start(source.getServer(), durations, record)) {
             source.sendFailure(Component.literal("Ya hay una ronda en curso (" + RoundManager.phase().displayName()
                     + "). Usa /ronda siguiente o /ronda parar."));
             return 0;

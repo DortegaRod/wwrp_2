@@ -50,8 +50,8 @@ public final class CommandHelp {
             // rondas
             new Entry("ronda estado", "/ronda estado",
                     "En qué fase está la ronda, cuánto lleva y cuánto le queda."),
-            new Entry("ronda iniciar", "/ronda iniciar [preparación] [combate] [finalización] [--no-replay]",
-                    "Empieza una ronda. Con duraciones (90, 1m30s, 10m; - para a mano), cada fase pasa sola. --no-replay: no la graba."),
+            new Entry("ronda iniciar", "/ronda iniciar [preparación] [combate] [finalización] [grabar]",
+                    "Empieza una ronda. Con duraciones (90, 1m30s, 10m; - para a mano), cada fase pasa sola. grabar: true o false para el replay (- - - false sin tiempos)."),
             new Entry("ronda siguiente", "/ronda siguiente", "Pasa a la fase siguiente de la ronda."),
             new Entry("ronda parar", "/ronda parar", "Corta la ronda en curso y vuelve a espera."),
 

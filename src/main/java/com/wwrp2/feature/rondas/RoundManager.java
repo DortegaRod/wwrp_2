@@ -30,6 +30,8 @@ public final class RoundManager {
     private static boolean changingPhase;
     /** Duración en ticks de cada fase de la ronda en curso; las que no están se pasan a mano. */
     private static final Map<RoundPhase, Long> durations = new EnumMap<>(RoundPhase.class);
+    /** Si la ronda en curso se graba; lo lee la feature replay al empezar la ronda. */
+    private static boolean recorded = true;
 
     private RoundManager() {
     }
@@ -60,9 +62,17 @@ public final class RoundManager {
         return durations.getOrDefault(phase, 0L);
     }
 
+    /**
+     * Si la ronda en curso (o la que está empezando) se graba: es lo que se puso en
+     * el último {@code true|false} de {@code /ronda iniciar}, y por defecto sí. Lo lee la feature replay.
+     */
+    public static boolean isRecorded() {
+        return recorded;
+    }
+
     /** Empieza una ronda nueva en preparación, con todas las fases a mano. Devuelve false si ya hay una en curso. */
     public static boolean start(MinecraftServer server) {
-        return start(server, Map.of());
+        return start(server, Map.of(), true);
     }
 
     /**
@@ -70,10 +80,16 @@ public final class RoundManager {
      * (las que no estén se pasan a mano). Devuelve false si ya hay una en curso.
      */
     public static boolean start(MinecraftServer server, Map<RoundPhase, Long> phaseDurations) {
+        return start(server, phaseDurations, true);
+    }
+
+    /** Como {@link #start(MinecraftServer, Map)}, diciendo además si la ronda se graba. */
+    public static boolean start(MinecraftServer server, Map<RoundPhase, Long> phaseDurations, boolean record) {
         checkNotChangingPhase();
         if (isRoundRunning()) {
             return false;
         }
+        recorded = record;
         durations.clear();
         phaseDurations.forEach((p, ticks) -> {
             if (ticks > 0) {
@@ -156,6 +172,7 @@ public final class RoundManager {
         phase = RoundPhase.WAITING;
         roundNumber = 0;
         durations.clear();
+        recorded = true;
         ticksInPhase = 0;
         changingPhase = false;
     }
