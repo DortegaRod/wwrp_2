@@ -11,6 +11,9 @@ import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
  * Máquina de estados de la ronda: guarda la fase actual, el número de ronda y cuánto lleva la
  * fase, anuncia cada cambio en el chat y lanza {@link RoundPhaseChangeEvent}.
@@ -25,6 +28,8 @@ public final class RoundManager {
     private static int roundNumber;
     private static long ticksInPhase;
     private static boolean changingPhase;
+    /** Duración en ticks de cada fase de la ronda en curso; las que no están se pasan a mano. */
+    private static final Map<RoundPhase, Long> durations = new EnumMap<>(RoundPhase.class);
 
     private RoundManager() {
     }
@@ -38,7 +43,7 @@ public final class RoundManager {
         return roundNumber;
     }
 
-    /** Ticks que lleva la fase actual (20 ticks = 1 segundo). Pensado para el Timer de Partida. */
+    /** Ticks que lleva la fase actual (20 ticks = 1 segundo). Lo usa la feature timer. */
     public static long ticksInPhase() {
         return ticksInPhase;
     }
@@ -47,12 +52,34 @@ public final class RoundManager {
         return phase != RoundPhase.WAITING;
     }
 
-    /** Empieza una ronda nueva en preparación. Devuelve false si ya hay una en curso. */
+    /**
+     * Cuánto dura la fase actual en ticks, según lo que se puso al iniciar la ronda; 0 si no tiene
+     * duración y se pasa a mano. La feature timer la muestra y pasa de fase cuando se acaba.
+     */
+    public static long phaseDurationTicks() {
+        return durations.getOrDefault(phase, 0L);
+    }
+
+    /** Empieza una ronda nueva en preparación, con todas las fases a mano. Devuelve false si ya hay una en curso. */
     public static boolean start(MinecraftServer server) {
+        return start(server, Map.of());
+    }
+
+    /**
+     * Empieza una ronda nueva en preparación, con la duración en ticks de cada fase que la tenga
+     * (las que no estén se pasan a mano). Devuelve false si ya hay una en curso.
+     */
+    public static boolean start(MinecraftServer server, Map<RoundPhase, Long> phaseDurations) {
         checkNotChangingPhase();
         if (isRoundRunning()) {
             return false;
         }
+        durations.clear();
+        phaseDurations.forEach((p, ticks) -> {
+            if (ticks > 0) {
+                durations.put(p, ticks);
+            }
+        });
         roundNumber++;
         changePhase(server, RoundPhase.PREPARATION, false);
         return true;
@@ -92,6 +119,9 @@ public final class RoundManager {
     private static void changePhase(MinecraftServer server, RoundPhase next, boolean stopped) {
         RoundPhase previous = phase;
         phase = next;
+        if (next == RoundPhase.WAITING) {
+            durations.clear();
+        }
         ticksInPhase = 0;
 
         server.getPlayerList().broadcastSystemMessage(announcement(next, stopped), false);
@@ -125,6 +155,7 @@ public final class RoundManager {
         // En un solo jugador el mod sigue cargado al cambiar de mundo: cada servidor empieza de cero.
         phase = RoundPhase.WAITING;
         roundNumber = 0;
+        durations.clear();
         ticksInPhase = 0;
         changingPhase = false;
     }
