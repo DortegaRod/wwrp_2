@@ -55,6 +55,17 @@ public final class CommandHelp {
             new Entry("ronda siguiente", "/ronda siguiente", "Pasa a la fase siguiente de la ronda."),
             new Entry("ronda parar", "/ronda parar", "Corta la ronda en curso y vuelve a espera."),
 
+            // logica-equipo
+            new Entry("equipo numero", "/equipo numero", "Cuántos equipos hay, cómo se llaman y quién está en cada uno."),
+            new Entry("equipo unirse", "/equipo unirse <nombre_equipo>", "Te mete en ese equipo. Solo entre rondas."),
+            new Entry("equipo mover", "/equipo mover <jugador> <nombre_equipo>",
+                    "Mueve a un jugador (o a varios, con @a) a un equipo, también durante la ronda."),
+            new Entry("equipo crear", "/equipo crear <nombre_equipo>", "Crea un equipo. El nombre puede llevar espacios."),
+            new Entry("equipo eliminar", "/equipo eliminar <nombre_equipo>",
+                    "Elimina un equipo; su gente se queda sin equipo. Hay que escribirlo dos veces seguidas."),
+            new Entry("equipo reset", "/equipo reset",
+                    "Saca a todos de todos los equipos, sin eliminarlos. Hay que escribirlo dos veces seguidas."),
+
             // replay
             new Entry("replay zona", "/replay zona [esquina1] [esquina2]",
                     "Muestra la zona que se graba o la define (máximo 64 chunks por lado)."),
